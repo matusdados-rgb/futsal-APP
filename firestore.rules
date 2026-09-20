@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'matus.dados@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidClub(data) {
+      return data.keys().hasAll(['id', 'name']) &&
+        data.id is string && isValidId(data.id) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 150;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['id', 'clubId', 'seasonId', 'type', 'date', 'time']) &&
+        data.id is string && isValidId(data.id) &&
+        data.clubId is string && isValidId(data.clubId) &&
+        data.seasonId is string && isValidId(data.seasonId) &&
+        data.type is string && data.type.size() <= 60 &&
+        data.date is string && data.date.size() <= 30 &&
+        data.time is string && data.time.size() <= 30;
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll(['id', 'clubId', 'seasonId', 'name']) &&
+        data.id is string && isValidId(data.id) &&
+        data.clubId is string && isValidId(data.clubId) &&
+        data.seasonId is string && isValidId(data.seasonId) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 150;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'clubId', 'name', 'email', 'role']) &&
+        data.id is string && isValidId(data.id) &&
+        data.clubId is string && isValidId(data.clubId) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.role is string && data.role.size() <= 60;
+    }
+
+    // Admins metadata collection
+    match /admins/{adminId} {
+      allow read: if isVerified();
+      allow write: if isAdmin();
+    }
+
+    // Test connection document for verifying Firestore connectivity
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // User accounts
+    match /users/{userId} {
+      allow read: if isVerified();
+      allow create: if isVerified() && isValidId(userId) && isValidUser(request.resource.data) && (request.auth.uid == userId || isAdmin());
+      allow update: if isVerified() && isValidId(userId) && isValidUser(request.resource.data) && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Clubs and sub-collections
+    match /clubs/{clubId} {
+      allow read: if isVerified() && isValidId(clubId);
+      allow create: if isVerified() && isValidId(clubId) && isValidClub(request.resource.data);
+      allow update: if isVerified() && isValidId(clubId) && isValidClub(request.resource.data);
+      allow delete: if isAdmin() && isValidId(clubId);
+
+      match /teams/{teamId} {
+        allow read: if isVerified() && isValidId(teamId);
+        allow write: if isVerified() && isValidId(teamId);
+      }
+
+      match /seasons/{seasonId} {
+        allow read: if isVerified() && isValidId(seasonId);
+        allow write: if isVerified() && isValidId(seasonId);
+      }
+
+      match /players/{playerId} {
+        allow read: if isVerified() && isValidId(playerId);
+        allow create, update: if isVerified() && isValidId(playerId) && isValidPlayer(request.resource.data);
+        allow delete: if isVerified() && isValidId(playerId);
+      }
+
+      match /events/{eventId} {
+        allow read: if isVerified() && isValidId(eventId);
+        allow create, update: if isVerified() && isValidId(eventId) && isValidEvent(request.resource.data);
+        allow delete: if isVerified() && isValidId(eventId);
+      }
+    }
+  }
+}

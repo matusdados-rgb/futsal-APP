@@ -1,5 +1,6 @@
 {
   "name": "Futsal Manager 2026",
-  "description": "Gestão completa de plantel, agenda, assiduidade e estatísticas de jogo para equipas de Futsal.",
-  "requestFramePermissions": []
+  "description": "Gestão completa de plantel, agenda, assiduidade, estatísticas de jogo, integração com Google Calendar, Gmail, Google Tasks e Firebase Firestore para equipas de Futsal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

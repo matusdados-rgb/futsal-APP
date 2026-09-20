@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "Club": {
+      "title": "Club",
+      "description": "Futsal club organization profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 150 },
+        "primaryColor": { "type": "string", "maxLength": 30 },
+        "secondaryColor": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Team squad in a club and season",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "seasonId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "escalao": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "clubId", "seasonId", "name", "escalao"]
+    },
+    "Season": {
+      "title": "Season",
+      "description": "Sporting season year",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 60 },
+        "isCurrent": { "type": "boolean" }
+      },
+      "required": ["id", "name"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Club athlete or staff member record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "seasonId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 60 },
+        "position": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "clubId", "seasonId", "name"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Calendar match, training session, or meeting",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "seasonId": { "type": "string", "maxLength": 128 },
+        "teamId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 60 },
+        "date": { "type": "string", "maxLength": 30 },
+        "time": { "type": "string", "maxLength": 30 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "googleCalendarEventId": { "type": "string", "maxLength": 255 }
+      },
+      "required": ["id", "clubId", "seasonId", "type", "date", "time"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Application user account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 150 },
+        "email": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "maxLength": 60 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "clubId", "name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/clubs/{clubId}": {
+      "schema": "Club",
+      "description": "Club organization documents"
+    },
+    "/clubs/{clubId}/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Club teams grouped by escalao"
+    },
+    "/clubs/{clubId}/seasons/{seasonId}": {
+      "schema": "Season",
+      "description": "Sporting seasons in a club"
+    },
+    "/clubs/{clubId}/players/{playerId}": {
+      "schema": "Player",
+      "description": "Players and squad roster"
+    },
+    "/clubs/{clubId}/events/{eventId}": {
+      "schema": "Event",
+      "description": "Agenda events including matches and trainings"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and credentials"
+    }
+  }
+}
