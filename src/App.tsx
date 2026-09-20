@@ -460,7 +460,15 @@ export default function App() {
     return saved || null;
   });
 
-  const [users, setUsers] = useState<User[]>([]);
+  const DEFAULT_SYSTEM_USERS: User[] = [
+    { id: 'admin', name: 'Coordenador Geral', email: 'coordenador@arcasacademiadefutsal.pt', password: 'Pioneiro1#', role: 'Coordenador', clubId: 'default_club', isActive: true },
+    { id: 'coach1', name: 'Treinador Principal', email: 'arcasfutsal@gmail.com', password: 'Arcas123++', role: 'Treinador', clubId: 'default_club', isActive: true },
+    { id: 'matus_dados', name: 'Matus Dados', email: 'matus.dados@gmail.com', password: 'Arcas123++', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Seniores'] },
+    { id: 'coach_iniciados', name: 'Treinador Iniciados', email: 'iniciados@arcasacademiadefutsal.pt', password: 'Arcas123##', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Iniciados'] },
+    { id: 'coach_benjamins', name: 'Treinador Benjamins', email: 'benjamins@arcasacademiadefutsal.pt', password: 'Arcas123$$', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Benjamins'] }
+  ];
+
+  const [users, setUsers] = useState<User[]>(DEFAULT_SYSTEM_USERS);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -470,23 +478,22 @@ export default function App() {
           const data = await response.json();
           if (data.length === 0) {
             // Seed defaults if empty
-            const defaultUsers: User[] = [
-              { id: 'admin', name: 'Coordenador Geral', email: 'coordenador@arcasacademiadefutsal.pt', password: 'Pioneiro1#', role: 'Coordenador', clubId: 'default_club', isActive: true },
-              { id: 'coach1', name: 'Treinador Principal', email: 'arcasfutsal@gmail.com', password: 'Arcas123++', role: 'Treinador', clubId: 'default_club', isActive: true },
-              { id: 'matus_dados', name: 'Matus Dados', email: 'matus.dados@gmail.com', password: 'Arcas123++', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Seniores'] },
-              { id: 'coach_iniciados', name: 'Treinador Iniciados', email: 'iniciados@arcasacademiadefutsal.pt', password: 'Arcas123##', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Iniciados'] },
-              { id: 'coach_benjamins', name: 'Treinador Benjamins', email: 'benjamins@arcasacademiadefutsal.pt', password: 'Arcas123$$', role: 'Treinador', clubId: 'default_club', isActive: true, escaloes: ['Benjamins'] }
-            ];
-            for (const user of defaultUsers) {
+            for (const user of DEFAULT_SYSTEM_USERS) {
               await fetch('/api/users', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(user)
               });
             }
-            setUsers(defaultUsers);
+            setUsers(DEFAULT_SYSTEM_USERS);
           } else {
             setUsers(data);
+            // Sync currentUser with database if logged in
+            setCurrentUser(curr => {
+              if (!curr) return null;
+              const matched = data.find((u: User) => u.email.toLowerCase() === curr.email.toLowerCase());
+              return matched ? { ...curr, ...matched } : curr;
+            });
           }
         }
       } catch (error) {
@@ -3090,6 +3097,7 @@ function UsersTab({ users, setUsers, clubs, integrityReport, runIntegrityCheck, 
   const [nextSeasonName, setNextSeasonName] = useState('');
   const [transitionPlayerIds, setTransitionPlayerIds] = useState<Set<string>>(new Set());
   const [transitionUserIds, setTransitionUserIds] = useState<Set<string>>(new Set());
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
 
   const currentClub = clubs.find(c => c.id === activeClubId);
   const activeEscaloes = currentClub?.activeEscaloes || [];
@@ -3827,9 +3835,20 @@ function UsersTab({ users, setUsers, clubs, integrityReport, runIntegrityCheck, 
                       {user.isActive ? 'Ativo' : 'Inativo'}
                     </span>
                     <span className="text-xs text-slate-400">{user.email}</span>
-                    <span className="text-xs text-slate-500 font-mono border-l border-slate-200 pl-2">
-                      PW: <span className="blur hover:blur-none transition-all cursor-pointer">{user.password || 'Sem password'}</span>
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRevealedPasswords(prev => ({ ...prev, [user.id]: !prev[user.id] }))}
+                      className="text-xs text-slate-500 font-mono border-l border-slate-200 pl-2 hover:text-indigo-600 transition-colors flex items-center gap-1 cursor-pointer"
+                      title="Clique para ver ou ocultar palavra-passe"
+                    >
+                      <span>PW:</span>
+                      <span className={cn(
+                        "transition-all",
+                        revealedPasswords[user.id] ? "font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded select-all" : "blur hover:blur-none"
+                      )}>
+                        {user.password || 'Sem password'}
+                      </span>
+                    </button>
                   </div>
                   {user.escaloes && user.escaloes.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
